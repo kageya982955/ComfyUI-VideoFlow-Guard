@@ -1,0 +1,24 @@
+[project]
+name = "comfyui-videoflow-guard"
+version = "0.1.0"
+description = "Zero-dependency PyTorch ComfyUI custom nodes for long-video multi-segment anti-drift continuity, smart anchor frame selection, drift/freeze circuit breaking, and OOM self-healing micro-batch upscaling."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0", "torch>=2.1.0", "pillow>=10.0.0"]
+
+[project.urls]
+Repository = "https://github.com/kageya982955/ComfyUI-VideoFlow-Guard"
+
+[tool.comfy]
+PublisherId = "kageya982955"
+DisplayName = "VideoFlow Guard"
+Icon = ""
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"
+pythonpath = ["."]

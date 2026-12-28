@@ -1,0 +1,2 @@
+# Zero external dependencies required!
+# ComfyUI-VideoFlow-Guard uses only PyTorch and Python stdlib already shipped with ComfyUI.

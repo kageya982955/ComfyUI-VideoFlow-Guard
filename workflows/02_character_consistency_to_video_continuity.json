@@ -1,0 +1,180 @@
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "juggernautXL_v9Rundiffusionphoto2.safetensors"
+    },
+    "_meta": {
+      "title": "SDXL Base Checkpoint for Keyframe Anchor"
+    }
+  },
+  "2": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "character_face_ref.png"
+    },
+    "_meta": {
+      "title": "Character Face Reference"
+    }
+  },
+  "3": {
+    "class_type": "IPAdapterUnifiedLoaderFaceID",
+    "inputs": {
+      "model": ["1", 0],
+      "preset": "FACEID PLUS V2",
+      "lora_strength": 0.65,
+      "provider": "CUDA"
+    },
+    "_meta": {
+      "title": "Load IP-Adapter FaceID Plus v2"
+    }
+  },
+  "4": {
+    "class_type": "IPAdapterFaceID",
+    "inputs": {
+      "model": ["3", 0],
+      "ipadapter": ["3", 1],
+      "image": ["2", 0],
+      "weight": 0.85,
+      "weight_faceidv2": 1.0,
+      "weight_type": "linear",
+      "combine_embeds": "concat",
+      "start_at": 0.0,
+      "end_at": 1.0,
+      "embeds_scaling": "V only"
+    },
+    "_meta": {
+      "title": "Apply Character Identity Lock"
+    }
+  },
+  "5": {
+    "class_type": "ControlNetLoader",
+    "inputs": {
+      "control_net_name": "control-lora-openposeXL2-rank256.safetensors"
+    },
+    "_meta": {
+      "title": "Load OpenPose ControlNet"
+    }
+  },
+  "6": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "pose_openpose.png"
+    },
+    "_meta": {
+      "title": "Pose Control Image"
+    }
+  },
+  "7": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "editorial portrait of a young East Asian female designer in a matte black technical jacket, neon Taipei rain reflections, 85mm lens, shallow depth of field",
+      "clip": ["1", 1]
+    },
+    "_meta": {
+      "title": "Positive Prompt"
+    }
+  },
+  "8": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "lowres, blurry, deformed hands, extra fingers, watermark, text, oversaturated",
+      "clip": ["1", 1]
+    },
+    "_meta": {
+      "title": "Negative Prompt"
+    }
+  },
+  "9": {
+    "class_type": "ControlNetApplyAdvanced",
+    "inputs": {
+      "positive": ["7", 0],
+      "negative": ["8", 0],
+      "control_net": ["5", 0],
+      "image": ["6", 0],
+      "strength": 0.75,
+      "start_percent": 0.0,
+      "end_percent": 0.85
+    },
+    "_meta": {
+      "title": "Apply Pose ControlNet"
+    }
+  },
+  "10": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 896,
+      "height": 1152,
+      "batch_size": 1
+    },
+    "_meta": {
+      "title": "Portrait Keyframe Latent"
+    }
+  },
+  "11": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["4", 0],
+      "positive": ["9", 0],
+      "negative": ["9", 1],
+      "latent_image": ["10", 0],
+      "seed": 20261228,
+      "steps": 28,
+      "cfg": 5.5,
+      "sampler_name": "dpmpp_2m_sde",
+      "scheduler": "karras",
+      "denoise": 1.0
+    },
+    "_meta": {
+      "title": "Generate Consistent Character Anchor Frame"
+    }
+  },
+  "12": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["11", 0],
+      "vae": ["1", 2]
+    },
+    "_meta": {
+      "title": "Decode Consistent Character Keyframe"
+    }
+  },
+  "13": {
+    "class_type": "VFG_AnchorColorExposureLock",
+    "inputs": {
+      "frames": ["12", 0],
+      "anchor_reference": ["2", 0],
+      "strength": 0.45,
+      "luminance_weight": 0.4,
+      "temporal_ramp": 0.0
+    },
+    "_meta": {
+      "title": "Align Generated Shot Color Palette to Reference Anchor"
+    }
+  },
+  "14": {
+    "class_type": "VFG_ContinuityDriftGuard",
+    "inputs": {
+      "frames": ["13", 0],
+      "anchor_reference": ["2", 0],
+      "max_delta_e": 22.0,
+      "min_motion_delta": 0.0,
+      "max_flicker_jump": 0.3,
+      "max_corrupt_ratio": 0.0,
+      "block_on_fail": true
+    },
+    "_meta": {
+      "title": "Gate Downstream Video / Upscale on Color & Health Check"
+    }
+  },
+  "15": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["14", 0],
+      "filename_prefix": "char_consistency_anchored_keyframe"
+    },
+    "_meta": {
+      "title": "Save Verified Character Anchor Keyframe"
+    }
+  }
+}

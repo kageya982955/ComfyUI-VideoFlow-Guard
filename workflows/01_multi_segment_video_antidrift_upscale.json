@@ -1,0 +1,157 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "clip1_anchor_keyframe.png"
+    },
+    "_meta": {
+      "title": "Clip 1 Original Visual Anchor"
+    }
+  },
+  "2": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "hunyuan_video_t2v_720p_bf16_fp8_e4m3fn.safetensors",
+      "weight_dtype": "fp8_e4m3fn"
+    },
+    "_meta": {
+      "title": "Load HunyuanVideo / Wan FP8 DiT"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "hunyuan_video_vae_bf16.safetensors"
+    },
+    "_meta": {
+      "title": "Load 3D Causal Video VAE"
+    }
+  },
+  "4": {
+    "class_type": "VAEDecodeTiled",
+    "inputs": {
+      "samples": ["10", 0],
+      "vae": ["3", 0],
+      "tile_size": 256,
+      "overlap": 64
+    },
+    "_meta": {
+      "title": "Segment 1 Tiled 3D VAE Decode"
+    }
+  },
+  "5": {
+    "class_type": "VFG_SmartAnchorFramePicker",
+    "inputs": {
+      "frames": ["4", 0],
+      "tail_window": 8,
+      "sharpness_weight": 0.65,
+      "stability_weight": 0.25,
+      "recency_weight": 0.1,
+      "trim_mode": "exclude_anchor"
+    },
+    "_meta": {
+      "title": "Pick Sharpest Handoff Anchor & Trim Blurry Tail"
+    }
+  },
+  "6": {
+    "class_type": "VFG_AnchorColorExposureLock",
+    "inputs": {
+      "frames": ["11", 0],
+      "anchor_reference": ["1", 0],
+      "strength": 0.75,
+      "luminance_weight": 0.65,
+      "temporal_ramp": 0.15
+    },
+    "_meta": {
+      "title": "Lock Segment 2 Color & Exposure to Clip 1 Anchor (CIE Lab)"
+    }
+  },
+  "7": {
+    "class_type": "VFG_ContinuityDriftGuard",
+    "inputs": {
+      "frames": ["6", 0],
+      "anchor_reference": ["1", 0],
+      "max_delta_e": 18.0,
+      "min_motion_delta": 0.002,
+      "max_flicker_jump": 0.22,
+      "max_corrupt_ratio": 0.05,
+      "block_on_fail": true
+    },
+    "_meta": {
+      "title": "Circuit Breaker: Block Upscale if Frozen / Drifted / Corrupt"
+    }
+  },
+  "8": {
+    "class_type": "VFG_TemporalSeamCrossfade",
+    "inputs": {
+      "clip_a": ["5", 1],
+      "clip_b": ["7", 0],
+      "overlap_frames": 4,
+      "easing": "cosine",
+      "match_seam_exposure": true
+    },
+    "_meta": {
+      "title": "Seamless Cosine Crossfade Stitch + Seam QA Strip"
+    }
+  },
+  "9": {
+    "class_type": "UpscaleModelLoader",
+    "inputs": {
+      "model_name": "4x-UltraSharp.pth"
+    },
+    "_meta": {
+      "title": "Load 4x Upscale Model"
+    }
+  },
+  "10": {
+    "class_type": "EmptyHunyuanLatentVideo",
+    "inputs": {
+      "width": 848,
+      "height": 480,
+      "length": 49,
+      "batch_size": 1
+    },
+    "_meta": {
+      "title": "Segment 1 Latent Placeholder (Connect to Sampler)"
+    }
+  },
+  "11": {
+    "class_type": "VAEDecodeTiled",
+    "inputs": {
+      "samples": ["10", 0],
+      "vae": ["3", 0],
+      "tile_size": 256,
+      "overlap": 64
+    },
+    "_meta": {
+      "title": "Segment 2 Decoded Frames (Connect from I2V Sampler Using Node 5 Anchor)"
+    }
+  },
+  "12": {
+    "class_type": "VFG_ElasticBatchUpscaler",
+    "inputs": {
+      "upscale_model": ["9", 0],
+      "images": ["8", 0],
+      "initial_chunk_size": 16,
+      "remember_safe_chunk": true,
+      "unload_model_after": true
+    },
+    "_meta": {
+      "title": "OOM Self-Healing Micro-Batch Video Upscaler"
+    }
+  },
+  "13": {
+    "class_type": "SaveAnimatedWEBP",
+    "inputs": {
+      "images": ["12", 0],
+      "filename_prefix": "videoflow_guard_stitched_4x",
+      "fps": 24.0,
+      "lossless": false,
+      "quality": 85,
+      "method": "default"
+    },
+    "_meta": {
+      "title": "Save Final Upscaled Multi-Segment Video"
+    }
+  }
+}
