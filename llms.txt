@@ -1,0 +1,17 @@
+# ComfyUI-VideoFlow-Guard
+
+> Zero-dependency pure-PyTorch ComfyUI custom nodes for multi-segment video continuity (Wan 2.1/2.2, HunyuanVideo, CogVideoX, AnimateDiff) and OOM self-healing micro-batch upscaling.
+
+## Quick Links
+- [README](README.md): Human overview, visual proof, installation, and step-by-step wiring tutorial.
+- [AI_SETUP.md](AI_SETUP.md): Complete machine-readable deployment guide, exact `class_type` keys, 0-based output slot indices, and VRAM presets for autonomous AI agents.
+- [Multi-Segment Video Workflow](workflows/01_multi_segment_video_antidrift_upscale.json): Reference ComfyUI JSON workflow combining all 5 VideoFlow Guard nodes.
+- [Character Consistency to Video Workflow](workflows/02_character_consistency_to_video_continuity.json): SDXL + IP-Adapter FaceID Plus v2 + ControlNet OpenPose anchored with Color Lock and Drift Guard.
+- [One-Command Linux Installer](scripts/install_on_comfyui.sh): `bash scripts/install_on_comfyui.sh /path/to/ComfyUI`
+
+## Registered Custom Nodes
+- `VFG_SmartAnchorFramePicker`: Scans tail window via Laplacian sharpness + motion stability + NaN/black check, returns sharpest handoff anchor and clean trimmed clip.
+- `VFG_AnchorColorExposureLock`: CIE Lab Reinhard color & exposure lock with progressive `temporal_ramp`.
+- `VFG_ContinuityDriftGuard`: Detects Delta-E drift, static freeze, luminance flicker, and NaN/black frames; short-circuits downstream via ComfyUI native `ExecutionBlocker`.
+- `VFG_TemporalSeamCrossfade`: Cosine/linear overlap stitching with seam exposure matching and 7-frame QA inspection strip.
+- `VFG_ElasticBatchUpscaler`: OOM self-healing micro-batch upscaler (catches CUDA OOM, frees cache, halves chunk size, caches safe chunk limit per model/resolution).

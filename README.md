@@ -60,23 +60,54 @@ flowchart LR
 
 ---
 
-## Production Reference Workflows
+## 🤖 1-Prompt Auto-Deploy with AI Agents (Claude Code / Cursor / Antigravity / Codex)
 
-- [`workflows/01_multi_segment_video_antidrift_upscale.json`](workflows/01_multi_segment_video_antidrift_upscale.json): Multi-segment HunyuanVideo/Wan FP8 anti-drift chaining + circuit breaker + OOM-safe 4x upscaling.
-- [`workflows/02_character_consistency_to_video_continuity.json`](workflows/02_character_consistency_to_video_continuity.json): SDXL + IP-Adapter FaceID Plus v2 + ControlNet OpenPose character anchor generation with color lock and quality gating.
+Want your AI coding assistant to **install, verify, and wire this plugin into your ComfyUI workflow automatically**? This repo ships with dedicated machine-readable agent docs ([`llms.txt`](llms.txt) & [`AI_SETUP.md`](AI_SETUP.md)).
+
+Just paste this single prompt into your AI assistant:
+
+```text
+Read https://github.com/kageya982955/ComfyUI-VideoFlow-Guard (especially AI_SETUP.md), clone it into my ComfyUI custom_nodes folder without modifying my PyTorch environment, run the self-test to verify all 5 VFG_* nodes load cleanly, and wire VFG_SmartAnchorFramePicker, VFG_AnchorColorExposureLock, VFG_ContinuityDriftGuard, and VFG_ElasticBatchUpscaler into my video workflow using the preset matching my GPU VRAM.
+```
 
 ---
 
-## Installation
+## Step-by-Step Guide (For Humans)
 
-Zero extra Python dependencies required:
-
+### Step 1 — Install (Zero Pip Dependencies!)
 ```bash
 cd /path/to/ComfyUI/custom_nodes
 git clone https://github.com/kageya982955/ComfyUI-VideoFlow-Guard.git
 ```
+Or run our one-command Linux/Cloud installer:
+```bash
+bash scripts/install_on_comfyui.sh /workspace/ComfyUI
+```
+Restart ComfyUI. All 5 nodes appear under **`VideoFlow Guard/`** with zero `requirements.txt` conflicts.
 
-Restart ComfyUI — nodes appear under **`VideoFlow Guard/`**.
+### Step 2 — Wire Into Your Existing Video Workflow (3-Minute Setup)
+1. **Replace blind "last frame" handoff**: Connect Segment 1's `VAEDecodeTiled` output to **`Smart Anchor Frame Picker`** (`tail_window=8`, `trim_mode=exclude_anchor`).
+   - Feed `anchor_frame` → your Segment 2 I2V start-frame input.
+   - Feed `trimmed_clip` → `Temporal Seam Crossfade (clip_a)`.
+2. **Stop yellow/contrast drift**: Connect Segment 2's decoded frames + your **Clip 1 original image** into **`Anchor Color & Exposure Lock [Lab]`** (`strength=0.75`, `temporal_ramp=0.15`).
+3. **Auto-stop broken generations**: Pass `corrected_frames` into **`Continuity Drift & Freeze Guard`** (`block_on_fail=True`) so frozen, black, or severely drifted clips automatically stop before wasting GPU time on upscaling.
+4. **Stitch seamlessly & upscale without OOM**: Connect `trimmed_clip` + `passed_frames` into **`Temporal Seam Crossfade`** (`overlap_frames=4`, `easing=cosine`), then replace standard `ImageUpscaleWithModel` with **`Elastic Micro-Batch Upscaler [OOM-Safe]`**!
+
+### Step 3 — Recommended VRAM Presets
+
+| Your GPU VRAM | `ElasticBatchUpscaler` `initial_chunk_size` | Recommended Video VAE |
+| :--- | :---: | :--- |
+| **12 GB** (RTX 3060 / 4070) | `4` *(auto-halves to 2 → 1 on OOM)* | `VAEDecodeTiled (tile_size=192)` |
+| **16 GB** (RTX 4060 Ti / 4080) | `8` | `VAEDecodeTiled (tile_size=256)` |
+| **24 GB** (RTX 3090 / 4090) | `16` | `VAEDecodeTiled (tile_size=256)` |
+| **48 GB+** (A6000 / A100) | `32` | `VAEDecodeTiled (tile_size=512)` |
+
+---
+
+## Production Reference Workflows
+
+- [`workflows/01_multi_segment_video_antidrift_upscale.json`](workflows/01_multi_segment_video_antidrift_upscale.json): Multi-segment HunyuanVideo/Wan FP8 anti-drift chaining + circuit breaker + OOM-safe 4x upscaling.
+- [`workflows/02_character_consistency_to_video_continuity.json`](workflows/02_character_consistency_to_video_continuity.json): SDXL + IP-Adapter FaceID Plus v2 + ControlNet OpenPose character anchor generation with color lock and quality gating.
 
 ---
 
