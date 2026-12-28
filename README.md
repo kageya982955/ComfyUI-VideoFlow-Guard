@@ -2,13 +2,7 @@
 
 **Zero-dependency PyTorch custom nodes for long-video multi-segment continuity & OOM self-healing batch upscaling in ComfyUI** (built for **Wan 2.1/2.2, HunyuanVideo, CogVideoX, AnimateDiff**, and character-consistent I2V pipelines).
 
-![VideoFlow Guard Real-Photo Demo](assets/videoflow_guard_demo.png)
-
-> **100% Reproducible Real-Photo Benchmark (`examples/run_real_example.py`)**: Tested on a real CC0 Taipei night-street panning sequence (`1280px` Wikimedia Commons photo). Run it yourself in <5 seconds on CPU or GPU (`uv run --with torch --with pillow python examples/run_real_example.py`) to verify every node and inspect [`examples/outputs/real_example_telemetry.json`](examples/outputs/real_example_telemetry.json):
-> - **`VFG_AnchorColorExposureLock`**: Reduced multi-segment CIE76 Delta-E color drift from **`18.74 → 2.06` (-89.0%)** while restoring twilight sky & neon color fidelity.
-> - **`VFG_SmartAnchorFramePicker`**: Automatically selected crisp frame **`#8`** and rejected motion-blurred frames `#9–#10` and dead-black frame `#11`.
-> - **`VFG_ContinuityDriftGuard`**: Passed restored segment (`Health 100.0/100`) and tripped `ExecutionBlocker` on the uncorrected drifted segment.
-> - **`VFG_ElasticBatchUpscaler`**: Recovered from simulated 3.84 GB CUDA OOM (`16 → 8 → 4`, 2 recoveries) on Run 1 and finished Run 2 with **0 OOM recoveries** via cached safe chunk sizing.
+> **Status**: Core PyTorch custom nodes and unit tests (`tests/test_videoflow_guard.py`) are implemented and passing. Real ComfyUI GPU end-to-end video validation (Wan / HunyuanVideo Before & After clips + UI screenshots) is in progress and will be added once verified on live NVIDIA hardware.
 
 ---
 
@@ -110,11 +104,7 @@ Restart ComfyUI. All 5 nodes appear under **`VideoFlow Guard/`** with zero `requ
 
 ---
 
-## Production Reference Workflows & Runnable Example
-
-- **[`examples/run_real_example.py`](examples/run_real_example.py)** ([docs](examples/README.md)): Standalone reproducible real-photo benchmark exercising all 5 nodes + generating [`examples/outputs/real_example_telemetry.json`](examples/outputs/real_example_telemetry.json) and the cosine seam inspection strip below:
-
-  ![Temporal Seam QA Strip](assets/seam_qa_real_example.png)
+## Production Reference Workflows
 
 - [`workflows/01_multi_segment_video_antidrift_upscale.json`](workflows/01_multi_segment_video_antidrift_upscale.json): Multi-segment HunyuanVideo/Wan FP8 anti-drift chaining + circuit breaker + OOM-safe 4x upscaling.
 - [`workflows/02_character_consistency_to_video_continuity.json`](workflows/02_character_consistency_to_video_continuity.json): SDXL + IP-Adapter FaceID Plus v2 + ControlNet OpenPose character anchor generation with color lock and quality gating.
